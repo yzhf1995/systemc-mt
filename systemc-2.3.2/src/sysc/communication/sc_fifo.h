@@ -33,6 +33,7 @@
 #include "sysc/communication/sc_communication_ids.h"
 #include "sysc/communication/sc_prim_channel.h"
 #include "sysc/communication/sc_fifo_ifs.h"
+#include "sysc/communication/sc_host_mutex.h"
 #include "sysc/kernel/sc_event.h"
 #include "sysc/kernel/sc_simcontext.h"
 #include "sysc/tracing/sc_trace.h"
@@ -168,6 +169,8 @@ protected:
     sc_event m_data_read_event;
     sc_event m_data_written_event;
 
+    sc_host_mutex m_buf_mutex;
+
 private:
 
     // disabled
@@ -244,12 +247,17 @@ inline
 bool
 sc_fifo<T>::nb_read( T& val_ )
 {
+    m_buf_mutex.lock();
     if( num_available() == 0 ) {
+        m_buf_mutex.unlock();
 	return false;
     }
     bool read_success = buf_read( val_ );
     if( SC_LIKELY_(read_success) ) {
         m_num_read ++;
+    }
+    m_buf_mutex.unlock();
+    if( SC_LIKELY_(read_success) ) {
         request_update();
     }
     return read_success;
@@ -277,12 +285,17 @@ inline
 bool
 sc_fifo<T>::nb_write( const T& val_ )
 {
+    m_buf_mutex.lock();
     if( num_free() == 0 ) {
+        m_buf_mutex.unlock();
 	return false;
     }
     bool write_success = buf_write( val_ );
     if( SC_LIKELY_(write_success) ) {
         m_num_written ++;
+    }
+    m_buf_mutex.unlock();
+    if( SC_LIKELY_(write_success) ) {
         request_update();
     }
     return write_success;
