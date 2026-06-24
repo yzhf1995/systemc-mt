@@ -291,6 +291,15 @@ sc_module::get_child_objects() const
 void
 sc_module::set_parallel_color(int color)
 {
+    sc_simcontext* simc = simcontext();
+    if (simc->is_mt_enabled() && color >= simc->get_max_thread()) {
+        SC_REPORT_ERROR("set_parallel_color: color exceeds max_thread", 0);
+        return;
+    }
+    if (color < -1) {
+        SC_REPORT_ERROR("set_parallel_color: invalid color (must be >= -1)", 0);
+        return;
+    }
     m_parallel_color = color;
     const std::vector<sc_object*>& children = get_child_objects();
     for (size_t i = 0; i < children.size(); i++)

@@ -34,6 +34,7 @@
 #include "sysc/kernel/sc_phase_callback_registry.h"
 #include "sysc/kernel/sc_process.h"
 #include "sysc/kernel/sc_process_handle.h"
+#include "sysc/kernel/sc_mt_config.h"
 #include "sysc/kernel/sc_simcontext_int.h"
 #include "sysc/kernel/sc_object_manager.h"
 #include "sysc/utils/sc_utils_ids.h"
@@ -92,14 +93,27 @@ sc_event::notify()
 {
     // immediate notification
     if( !m_simc->evaluation_phase() )
-        // coming from
-        //  * elaboration
-        //  * sc_prim_channel::update
-        //  * phase callbacks
     {
         SC_REPORT_ERROR( SC_ID_IMMEDIATE_NOTIFICATION_, "" );
         return;
     }
+
+    if( m_simc->is_mt_enabled() )
+    {
+        sc_process_b* curr_proc = sc_get_current_process_b();
+        int curr_color = curr_proc ? curr_proc->get_color() : SC_MT_DEFAULT_COLOR;
+        for (size_t i = 0; i < m_methods_static.size(); i++)
+        {
+            int target_color = m_methods_static[i]->get_color();
+            if (target_color >= 0 && target_color != curr_color)
+            {
+                SC_REPORT_ERROR(
+                    "sc_event::notify(): cross-color immediate notification detected - not supported in MT mode", 0);
+                return;
+            }
+        }
+    }
+
     cancel();
     trigger();
 }

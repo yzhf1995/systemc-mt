@@ -248,6 +248,7 @@ public:
         { return static_cast<int>(m_prim_channel_vec.size()); }
 
     inline void request_update( sc_prim_channel& );
+    inline void request_update_mt( sc_prim_channel& );
     void async_request_update( sc_prim_channel& );
 
     bool pending_updates() const
@@ -325,7 +326,19 @@ inline
 void
 sc_prim_channel_registry::request_update( sc_prim_channel& prim_channel_ )
 {
+    prim_channel_.m_update_next_p = m_update_list_p;
+    m_update_list_p = &prim_channel_;
+}
+
+inline
+void
+sc_prim_channel_registry::request_update_mt( sc_prim_channel& prim_channel_ )
+{
     m_update_mutex.lock();
+    if( prim_channel_.m_update_next_p ) {
+        m_update_mutex.unlock();
+        return;
+    }
     prim_channel_.m_update_next_p = m_update_list_p;
     m_update_list_p = &prim_channel_;
     m_update_mutex.unlock();
@@ -344,7 +357,7 @@ void
 sc_prim_channel::request_update()
 {
     if( ! m_update_next_p ) {
-	m_registry->request_update( *this );
+        m_registry->request_update_mt( *this );
     }
 }
 

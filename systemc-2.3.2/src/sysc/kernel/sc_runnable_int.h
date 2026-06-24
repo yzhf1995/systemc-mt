@@ -192,11 +192,12 @@ inline bool sc_runnable::is_initialized() const
 //------------------------------------------------------------------------------
 inline void sc_runnable::push_back_method( sc_method_handle method_h )
 {
-    // sc_assert( method_h->next_runnable() == 0 ); // Can't queue twice.
     DEBUG_MSG(DEBUG_NAME,method_h,"pushing back method");
+    m_push_mutex.lock();
     method_h->set_next_runnable(SC_NO_METHODS);
     m_methods_push_tail->set_next_runnable(method_h);
     m_methods_push_tail = method_h;
+    m_push_mutex.unlock();
 }
 
 
@@ -503,6 +504,7 @@ inline void sc_runnable::init_per_color()
 inline void sc_runnable::push_back_method_color(sc_method_handle method_h, int color)
 {
     if (color < 0 || color >= SC_MT_MAX_THREADS) return;
+    m_push_mutex.lock();
     method_h->set_next_runnable(SC_NO_METHODS);
     if (m_methods_push_tail_per_color[color] == SC_NO_METHODS) {
         m_methods_push_head_per_color[color] = method_h;
@@ -511,6 +513,7 @@ inline void sc_runnable::push_back_method_color(sc_method_handle method_h, int c
         m_methods_push_tail_per_color[color]->set_next_runnable(method_h);
         m_methods_push_tail_per_color[color] = method_h;
     }
+    m_push_mutex.unlock();
 }
 
 inline sc_method_handle sc_runnable::pop_method_color(int color)

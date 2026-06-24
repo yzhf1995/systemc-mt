@@ -33,6 +33,7 @@
 
 #include "sysc/kernel/sc_process.h"
 #include "sysc/kernel/sc_mt_config.h"
+#include "sysc/communication/sc_host_mutex.h"
 
 namespace sc_core {
 
@@ -92,6 +93,7 @@ class SC_API sc_runnable
     sc_method_handle m_methods_pop_per_color[SC_MT_MAX_THREADS];
     sc_method_handle m_methods_push_head_per_color[SC_MT_MAX_THREADS];
     sc_method_handle m_methods_push_tail_per_color[SC_MT_MAX_THREADS];
+    sc_host_mutex m_push_mutex;
 
   private:
     // disabled

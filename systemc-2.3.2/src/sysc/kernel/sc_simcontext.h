@@ -622,7 +622,9 @@ inline
 void
 sc_simcontext::add_timed_event( sc_event_timed* et )
 {
+    m_mt_mutex.lock();
     m_timed_events->insert( et );
+    m_mt_mutex.unlock();
 }
 
 // ----------------------------------------------------------------------------
