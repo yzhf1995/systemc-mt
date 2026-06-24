@@ -34,6 +34,7 @@
 #include "sysc/kernel/sc_constants.h"
 #include "sysc/kernel/sc_object.h"
 #include "sysc/kernel/sc_kernel_ids.h"
+#include "sysc/kernel/sc_mt_config.h"
 #include "sysc/communication/sc_export.h"
 
 #if defined(_MSC_VER) && !defined(SC_WIN_DLL_WARN)
@@ -446,6 +447,11 @@ class SC_API sc_process_b : public sc_object {
     sc_event*                    m_timeout_event_p; // timeout event.
     trigger_t                    m_trigger_type;    // type of trigger using.
     bool                         m_unwinding;       // true if unwinding stack.
+    int                          m_color;           // MT color (-1 = sequential)
+
+  public:
+    int get_color() const { return m_color; }
+    void set_color(int c) { m_color = c; }
 
   protected:
     static sc_process_b* m_last_created_process_p; // Last process created.

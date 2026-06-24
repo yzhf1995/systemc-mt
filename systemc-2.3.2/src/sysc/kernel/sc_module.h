@@ -133,6 +133,10 @@ public:
     // destructor
     virtual ~sc_module();
 
+    // MT parallel color API
+    void set_parallel_color(int color);
+    int  get_parallel_color() const;
+
     // positional binding methods
 
     sc_module& operator << ( sc_interface& );
@@ -311,6 +315,7 @@ private:
     int                         m_port_index;
     sc_name_gen*                m_name_gen;
     sc_module_name*             m_module_name_p;
+    int                         m_parallel_color;
 
 public:
 

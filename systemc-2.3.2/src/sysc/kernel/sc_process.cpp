@@ -573,7 +573,8 @@ sc_process_b::sc_process_b( const char* name_p, bool is_thread, bool free_host,
     m_timed_out(false),
     m_timeout_event_p(0),
     m_trigger_type(STATIC),
-    m_unwinding(false)
+    m_unwinding(false),
+    m_color(SC_MT_DEFAULT_COLOR)
 {
 
     // THIS OBJECT INSTANCE IS NOW THE LAST CREATED PROCESS:

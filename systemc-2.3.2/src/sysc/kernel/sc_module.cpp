@@ -39,6 +39,7 @@
 #include "sysc/kernel/sc_module_registry.h"
 #include "sysc/kernel/sc_name_gen.h"
 #include "sysc/kernel/sc_object_manager.h"
+#include "sysc/kernel/sc_process_handle.h"
 #include "sysc/kernel/sc_process.h"
 #include "sysc/kernel/sc_process_handle.h"
 #include "sysc/kernel/sc_simcontext.h"
@@ -149,6 +150,7 @@ sc_module::sc_module_init()
     m_module_name_p = 0;
     m_port_vec = new std::vector<sc_port_base*>;
     m_port_index = 0;
+    m_parallel_color = SC_MT_DEFAULT_COLOR;
 }
 
 /*
@@ -284,6 +286,27 @@ const ::std::vector<sc_object*>&
 sc_module::get_child_objects() const
 {
     return m_child_objects;
+}
+
+void
+sc_module::set_parallel_color(int color)
+{
+    m_parallel_color = color;
+    const std::vector<sc_object*>& children = get_child_objects();
+    for (size_t i = 0; i < children.size(); i++)
+    {
+        sc_process_b* proc = dynamic_cast<sc_process_b*>(children[i]);
+        if (proc)
+        {
+            proc->set_color(color);
+        }
+    }
+}
+
+int
+sc_module::get_parallel_color() const
+{
+    return m_parallel_color;
 }
 
 // set SC_THREAD asynchronous reset sensitivity

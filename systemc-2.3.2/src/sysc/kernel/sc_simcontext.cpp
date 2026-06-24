@@ -30,6 +30,7 @@
 
 #include "sysc/kernel/sc_simcontext.h"
 #include "sysc/kernel/sc_simcontext_int.h"
+#include "sysc/kernel/sc_mt_thread_pool.h"
 
 #include "sysc/kernel/sc_cor_fiber.h"
 #include "sysc/kernel/sc_cor_pthread.h"
@@ -362,6 +363,8 @@ sc_simcontext::init()
     m_start_of_simulation_called = false;
     m_end_of_simulation_called = false;
     m_simulation_status = SC_ELABORATION;
+    m_max_threads = 0;
+    m_thread_pool = 0;
 }
 
 void
@@ -370,6 +373,7 @@ sc_simcontext::clean()
     delete m_method_invoker_p;
     delete m_error;
     delete m_cor_pkg;
+    delete m_thread_pool;
     delete m_time_params;
     delete m_collectable;
     delete m_runnable;
@@ -410,7 +414,8 @@ sc_simcontext::sc_simcontext() :
     m_execution_phase(phase_initialize), m_error(0),
     m_in_simulator_control(false), m_end_of_simulation_called(false),
     m_simulation_status(SC_ELABORATION), m_start_of_simulation_called(false),
-    m_cor_pkg(0), m_cor(0), m_reset_finder_q(0)
+    m_cor_pkg(0), m_cor(0), m_reset_finder_q(0),
+    m_max_threads(0), m_thread_pool(0)
 {
     init();
 }
@@ -418,6 +423,40 @@ sc_simcontext::sc_simcontext() :
 sc_simcontext::~sc_simcontext()
 {
     clean();
+}
+
+void
+sc_simcontext::set_max_thread(int max_threads)
+{
+    if (m_ready_to_simulate)
+    {
+        SC_REPORT_ERROR("set_max_thread() must be called before sc_start()", 0);
+        return;
+    }
+    if (max_threads < 0 || max_threads > SC_MT_MAX_THREADS)
+    {
+        SC_REPORT_ERROR("set_max_thread() invalid thread count", 0);
+        return;
+    }
+    m_max_threads = max_threads;
+}
+
+int
+sc_simcontext::get_max_thread() const
+{
+    return m_max_threads;
+}
+
+bool
+sc_simcontext::is_mt_enabled() const
+{
+    return m_max_threads > 0;
+}
+
+sc_mt_thread_pool*
+sc_simcontext::get_thread_pool() const
+{
+    return m_thread_pool;
 }
 
 // +----------------------------------------------------------------------------

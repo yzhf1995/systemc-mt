@@ -70,6 +70,7 @@ class sc_method_process;
 class sc_cthread_process;
 class sc_thread_process;
 class sc_reset_finder;
+class sc_mt_thread_pool;
 
 
 template< typename > class sc_plist;
@@ -158,6 +159,7 @@ class SC_API sc_simcontext
     friend class sc_prim_channel;
     friend class sc_cthread_process;
     friend class sc_thread_process;
+    friend class sc_mt_thread_pool;
     friend SC_API sc_dt::uint64 sc_delta_count();
     friend SC_API const std::vector<sc_event*>& sc_get_top_level_events(
         const sc_simcontext* simc_p);
@@ -255,6 +257,11 @@ public:
     void set_curr_proc( sc_process_b* );
     void reset_curr_proc();
 
+    void set_max_thread(int max_threads);
+    int  get_max_thread() const;
+    bool is_mt_enabled() const;
+    sc_mt_thread_pool* get_thread_pool() const;
+
     int next_proc_id();
 
     void add_trace_file( sc_trace_file* );
@@ -313,6 +320,7 @@ private:
 
     sc_method_handle pop_runnable_method();
     sc_thread_handle pop_runnable_thread();
+    sc_method_handle pop_runnable_method_color(int color);
 
     void preempt_with( sc_method_handle );
     inline void preempt_with( sc_thread_handle );
@@ -397,6 +405,9 @@ private:
     sc_cor*                     m_cor;     // the simcontext's coroutine
 
     sc_reset_finder*            m_reset_finder_q; // Q of reset finders to reconcile.
+
+    int                         m_max_threads;
+    sc_mt_thread_pool*          m_thread_pool;
 
 private:
 

@@ -4,6 +4,7 @@
 #include <string>
 #include <vector>
 #include <cstdlib>
+#include "sysc/kernel/sc_mt_api.h"
 #include "parallel_pipeline_modules.hpp"
 
 using namespace sc_core;
@@ -27,8 +28,7 @@ static SimStats run_simulation(
     std::vector<ChainProducer*> producers;
     std::vector<std::vector<PipelineChain*>> chains;
     std::vector<ChainConsumer*> consumers;
-    std::vector<std::vector<sc_fifo<uint32_t>*>> all_fifos;
-    uint64_t total_consumed = 0;
+    std::vector<sc_fifo<uint32_t>*> all_fifos;
 
     for (int c = 0; c < num_chains; c++) {
         std::string prefix = "chain" + std::to_string(c) + "_";
@@ -36,61 +36,60 @@ static SimStats run_simulation(
         auto* prod = new ChainProducer((prefix + "producer").c_str());
         prod->clk(clk);
         prod->set_params(tokens_per_chain, work_iters);
+        prod->set_parallel_color(c % num_chains);
         producers.push_back(prod);
 
         std::vector<PipelineChain*> chain;
-        std::vector<sc_fifo<uint32_t>*> fifos;
+
+        sc_fifo<uint32_t>* prev_fifo = new sc_fifo<uint32_t>(
+            (prefix + "fifo0").c_str(), fifo_size);
+        all_fifos.push_back(prev_fifo);
+        prod->out(*prev_fifo);
 
         for (int s = 0; s < stages_per_chain; s++) {
-            auto* fifo_in = new sc_fifo<uint32_t>(
-                (prefix + "fifo" + std::to_string(s)).c_str(), fifo_size);
-            fifos.push_back(fifo_in);
-
-            if (s == 0) {
-                prod->out(*fifo_in);
-            }
-
             auto* stage = new PipelineChain(
                 (prefix + "stage" + std::to_string(s)).c_str());
             stage->clk(clk);
-            stage->in(*fifos[s]);
+            stage->in(*prev_fifo);
             stage->set_params(work_iters);
+            stage->set_parallel_color(c % num_chains);
 
-            if (s > 0) {
-                stage->in(*fifos[s]);
-            }
-
-            if (s > 0) {
-                chains[c-1].empty();
+            if (s < stages_per_chain - 1) {
+                sc_fifo<uint32_t>* next_fifo = new sc_fifo<uint32_t>(
+                    (prefix + "fifo" + std::to_string(s + 1)).c_str(), fifo_size);
+                all_fifos.push_back(next_fifo);
+                stage->out(*next_fifo);
+                prev_fifo = next_fifo;
+            } else {
+                sc_fifo<uint32_t>* out_fifo = new sc_fifo<uint32_t>(
+                    (prefix + "fifo_out").c_str(), fifo_size);
+                all_fifos.push_back(out_fifo);
+                stage->out(*out_fifo);
+                prev_fifo = out_fifo;
             }
 
             chain.push_back(stage);
         }
 
-        auto* fifo_out = new sc_fifo<uint32_t>(
-            (prefix + "fifo_out").c_str(), fifo_size);
-        fifos.push_back(fifo_out);
-
-        if (stages_per_chain > 0) {
-            chain[0]->in(*fifos[0]);
-            for (int s = 0; s < stages_per_chain - 1; s++) {
-                chain[s]->out(*fifos[s + 1]);
-                chain[s + 1]->in(*fifos[s + 1]);
-            }
-            chain[stages_per_chain - 1]->out(*fifo_out);
-        } else {
-            prod->out(*fifo_out);
+        if (stages_per_chain == 0) {
+            sc_fifo<uint32_t>* out_fifo = new sc_fifo<uint32_t>(
+                (prefix + "fifo_out").c_str(), fifo_size);
+            all_fifos.push_back(out_fifo);
+            prod->out(*out_fifo);
+            prev_fifo = out_fifo;
         }
 
         auto* cons = new ChainConsumer((prefix + "consumer").c_str());
         cons->clk(clk);
-        cons->in(*fifo_out);
+        cons->in(*prev_fifo);
         cons->set_params(tokens_per_chain, work_iters);
+        cons->set_parallel_color(c % num_chains);
         consumers.push_back(cons);
 
         chains.push_back(chain);
-        all_fifos.push_back(fifos);
     }
+
+    set_max_thread(num_chains);
 
     auto t0 = std::chrono::high_resolution_clock::now();
     sc_start();
@@ -103,15 +102,13 @@ static SimStats run_simulation(
     stats.total_tokens = 0;
     for (auto* c : consumers) {
         stats.total_tokens += c->m_received;
-        total_consumed += c->m_received;
     }
 
     for (auto& chain : chains)
         for (auto* s : chain) delete s;
     for (auto* p : producers) delete p;
     for (auto* c : consumers) delete c;
-    for (auto& fifos : all_fifos)
-        for (auto* f : fifos) delete f;
+    for (auto* f : all_fifos) delete f;
 
     return stats;
 }

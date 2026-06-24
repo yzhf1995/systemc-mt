@@ -117,11 +117,12 @@ add_library (systemc sysc/communication/sc_clock.cpp
                      sysc/kernel/sc_join.cpp
                      sysc/kernel/sc_main.cpp
                      sysc/kernel/sc_main_main.cpp
-                     sysc/kernel/sc_method_process.cpp
-                     sysc/kernel/sc_module.cpp
-                     sysc/kernel/sc_module_name.cpp
-                     sysc/kernel/sc_module_registry.cpp
-                     sysc/kernel/sc_name_gen.cpp
+                      sysc/kernel/sc_method_process.cpp
+                      sysc/kernel/sc_module.cpp
+                      sysc/kernel/sc_module_name.cpp
+                      sysc/kernel/sc_module_registry.cpp
+                      sysc/kernel/sc_mt_thread_pool.cpp
+                      sysc/kernel/sc_name_gen.cpp
                      sysc/kernel/sc_object.cpp
                      sysc/kernel/sc_object_manager.cpp
                      sysc/kernel/sc_phase_callback_registry.cpp
@@ -243,12 +244,16 @@ add_library (systemc sysc/communication/sc_clock.cpp
                      sysc/kernel/sc_externs.h
                      sysc/kernel/sc_join.h
                      sysc/kernel/sc_kernel_ids.h
-                     sysc/kernel/sc_macros.h
-                     sysc/kernel/sc_method_process.h
-                     sysc/kernel/sc_module.h
-                     sysc/kernel/sc_module_name.h
-                     sysc/kernel/sc_module_registry.h
-                     sysc/kernel/sc_name_gen.h
+                      sysc/kernel/sc_macros.h
+                      sysc/kernel/sc_method_process.h
+                      sysc/kernel/sc_module.h
+                      sysc/kernel/sc_module_name.h
+                      sysc/kernel/sc_module_registry.h
+                      sysc/kernel/sc_mt_api.h
+                      sysc/kernel/sc_mt_barrier.h
+                      sysc/kernel/sc_mt_config.h
+                      sysc/kernel/sc_mt_thread_pool.h
+                      sysc/kernel/sc_name_gen.h
                      sysc/kernel/sc_object.h
                      sysc/kernel/sc_object_int.h
                      sysc/kernel/sc_object_manager.h

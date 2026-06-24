@@ -289,6 +289,12 @@ sc_simcontext::get_active_invokers()
     return m_active_invokers;
 }
 
+inline sc_method_handle
+sc_simcontext::pop_runnable_method_color(int /* color */)
+{
+    return 0;
+}
+
 inline bool
 sc_simcontext::write_check_conflicts_only() const
 {
