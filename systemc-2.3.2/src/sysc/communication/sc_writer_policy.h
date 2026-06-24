@@ -39,6 +39,7 @@
 #endif
 
 #include "sysc/kernel/sc_process_handle.h"
+#include "sysc/communication/sc_host_mutex.h"
 
 #if defined(_MSC_VER) && _MSC_VER < 1800
 # pragma warning(push)
@@ -94,10 +95,11 @@ private:
 
 protected:
   sc_writer_policy_check_write( bool delta_only = only_delta() )
-    : m_delta_only( delta_only ), m_writer_p() {}
+    : m_delta_only( delta_only ), m_writer_p(), m_write_mutex() {}
 
   const bool         m_delta_only;
   sc_process_handle  m_writer_p;
+  sc_host_mutex      m_write_mutex;
 };
 
 struct SC_API sc_writer_policy_check_delta

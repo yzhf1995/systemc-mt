@@ -47,21 +47,16 @@ bool
 sc_writer_policy_check_write::check_write( sc_object* target, bool /*value_changed*/ )
 {
   sc_process_b* writer_p = sc_get_curr_simcontext()->get_current_writer();
+  m_write_mutex.lock();
   if( SC_UNLIKELY_( !m_writer_p.valid() ) ) {
-    // always store first writer
     sc_process_handle( writer_p ).swap( m_writer_p );
   } else if( SC_UNLIKELY_(m_writer_p != writer_p && writer_p != 0) ) {
-    // Alternative option: only flag error, if either
-    //  - we enforce conflicts across multiple evaluation phases, or
-    //  - the new value is different from the previous write
-    //if( !m_delta_only || value_changed )
     {
       sc_signal_invalid_writer( target, m_writer_p, writer_p, m_delta_only );
-      // error has been suppressed, accept check as well,
-      // but update current writer to the last "successful" one
       sc_process_handle( writer_p ).swap( m_writer_p );
     }
   }
+  m_write_mutex.unlock();
   return true;
 }
 
@@ -69,8 +64,11 @@ sc_writer_policy_check_write::check_write( sc_object* target, bool /*value_chang
 inline void
 sc_writer_policy_check_write::update()
 {
-  if( m_delta_only ) // reset, if we're only checking for delta conflicts
+  if( m_delta_only ) {
+    m_write_mutex.lock();
     sc_process_handle().swap( m_writer_p );
+    m_write_mutex.unlock();
+  }
 }
 
 
