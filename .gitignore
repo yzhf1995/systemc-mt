@@ -1,5 +1,6 @@
 # SystemC build and install artifacts
 perf-testcase/systemc-install/
+perf-testcase/systemc-build/
 perf-testcase/build/
 
 # Object files and binaries
