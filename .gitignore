@@ -1,0 +1,23 @@
+# SystemC build and install artifacts
+perf-testcase/systemc-install/
+perf-testcase/build/
+
+# Object files and binaries
+*.o
+*.so
+*.a
+*.dylib
+
+# Build directories
+build/
+obj/
+
+# IDE files
+.vscode/
+.idea/
+*.swp
+*~
+
+# OS files
+.DS_Store
+Thumbs.db
