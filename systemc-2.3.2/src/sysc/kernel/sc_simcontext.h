@@ -363,8 +363,6 @@ private:
     sc_name_gen*                m_name_gen;
 
     sc_process_table*           m_process_table;
-    sc_curr_proc_info           m_curr_proc_info;
-    sc_process_b*               m_current_writer;
     sc_signal_write_check       m_write_check;
     int                         m_next_proc_id;
 
@@ -408,6 +406,9 @@ private:
 
     int                         m_max_threads;
     sc_mt_thread_pool*          m_thread_pool;
+
+    static SC_THREAD_LOCAL sc_curr_proc_info m_curr_proc_info;
+    static SC_THREAD_LOCAL sc_process_b*     m_current_writer;
 
 private:
 

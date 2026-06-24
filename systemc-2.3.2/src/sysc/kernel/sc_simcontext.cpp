@@ -104,6 +104,9 @@ namespace sc_core {
 
 sc_stop_mode stop_mode = SC_STOP_FINISH_DELTA;
 
+SC_THREAD_LOCAL sc_curr_proc_info sc_simcontext::m_curr_proc_info;
+SC_THREAD_LOCAL sc_process_b* sc_simcontext::m_current_writer = 0;
+
 // ----------------------------------------------------------------------------
 //  CLASS : sc_process_table
 //
@@ -403,7 +406,7 @@ sc_simcontext::sc_simcontext() :
     m_object_manager(0), m_module_registry(0), m_port_registry(0),
     m_export_registry(0), m_prim_channel_registry(0),
     m_phase_cb_registry(0), m_name_gen(0),
-    m_process_table(0), m_curr_proc_info(), m_current_writer(0),
+    m_process_table(0),
     m_write_check(SC_SIGNAL_WRITE_CHECK_DEFAULT_), m_next_proc_id(-1),
     m_child_events(), m_child_objects(), m_delta_events(), m_timed_events(0),
     m_trace_files(), m_something_to_trace(false), m_runnable(0), m_collectable(0),
