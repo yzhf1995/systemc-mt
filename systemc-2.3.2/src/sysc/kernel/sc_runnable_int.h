@@ -437,7 +437,13 @@ inline void sc_runnable::remove_thread( sc_thread_handle remove_p )
 inline sc_runnable::sc_runnable() : 
    m_methods_push_head(0), m_methods_push_tail(0), m_methods_pop(SC_NO_METHODS),
    m_threads_push_head(0), m_threads_push_tail(0), m_threads_pop(SC_NO_THREADS)
-{}
+{
+    for (int i = 0; i < SC_MT_MAX_THREADS; i++) {
+        m_methods_pop_per_color[i] = SC_NO_METHODS;
+        m_methods_push_head_per_color[i] = SC_NO_METHODS;
+        m_methods_push_tail_per_color[i] = SC_NO_METHODS;
+    }
+}
 
 //------------------------------------------------------------------------------
 //"sc_runnable::~sc_runnable"
@@ -482,6 +488,83 @@ inline void sc_runnable::toggle_threads()
 	m_threads_push_head->set_next_runnable(SC_NO_THREADS);
 	m_threads_push_tail = m_threads_push_head;
     }
+}
+
+
+inline void sc_runnable::init_per_color()
+{
+    for (int i = 0; i < SC_MT_MAX_THREADS; i++) {
+        m_methods_pop_per_color[i] = SC_NO_METHODS;
+        m_methods_push_head_per_color[i] = SC_NO_METHODS;
+        m_methods_push_tail_per_color[i] = SC_NO_METHODS;
+    }
+}
+
+inline void sc_runnable::push_back_method_color(sc_method_handle method_h, int color)
+{
+    if (color < 0 || color >= SC_MT_MAX_THREADS) return;
+    method_h->set_next_runnable(SC_NO_METHODS);
+    if (m_methods_push_tail_per_color[color] == SC_NO_METHODS) {
+        m_methods_push_head_per_color[color] = method_h;
+        m_methods_push_tail_per_color[color] = method_h;
+    } else {
+        m_methods_push_tail_per_color[color]->set_next_runnable(method_h);
+        m_methods_push_tail_per_color[color] = method_h;
+    }
+}
+
+inline sc_method_handle sc_runnable::pop_method_color(int color)
+{
+    if (color < 0 || color >= SC_MT_MAX_THREADS) return 0;
+    sc_method_handle result_p = m_methods_pop_per_color[color];
+    if (result_p != SC_NO_METHODS && result_p != 0) {
+        m_methods_pop_per_color[color] = result_p->next_runnable();
+        result_p->set_next_runnable(0);
+        return result_p;
+    }
+    return 0;
+}
+
+inline void sc_runnable::toggle_methods_color(int color)
+{
+    if (color < 0 || color >= SC_MT_MAX_THREADS) return;
+    if (m_methods_pop_per_color[color] == SC_NO_METHODS) {
+        m_methods_pop_per_color[color] = m_methods_push_head_per_color[color];
+        m_methods_push_head_per_color[color] = SC_NO_METHODS;
+        m_methods_push_tail_per_color[color] = SC_NO_METHODS;
+    }
+}
+
+inline bool sc_runnable::has_methods_color(int color) const
+{
+    if (color < 0 || color >= SC_MT_MAX_THREADS) return false;
+    return m_methods_pop_per_color[color] != SC_NO_METHODS &&
+           m_methods_pop_per_color[color] != 0;
+}
+
+inline bool sc_runnable::has_any_colored_methods() const
+{
+    for (int i = 0; i < SC_MT_MAX_THREADS; i++) {
+        if ((m_methods_pop_per_color[i] != SC_NO_METHODS &&
+             m_methods_pop_per_color[i] != 0) ||
+            (m_methods_push_head_per_color[i] != SC_NO_METHODS &&
+             m_methods_push_head_per_color[i] != 0))
+            return true;
+    }
+    return false;
+}
+
+inline bool sc_runnable::is_empty_all() const
+{
+    if (!is_empty()) return false;
+    for (int i = 0; i < SC_MT_MAX_THREADS; i++) {
+        if ((m_methods_pop_per_color[i] != SC_NO_METHODS &&
+             m_methods_pop_per_color[i] != 0) ||
+            (m_methods_push_head_per_color[i] != SC_NO_METHODS &&
+             m_methods_push_head_per_color[i] != 0))
+            return false;
+    }
+    return true;
 }
 
 #undef SC_NO_METHODS

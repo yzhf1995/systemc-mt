@@ -32,6 +32,7 @@
 #include "sysc/kernel/sc_object.h"
 #include "sysc/kernel/sc_wait.h"
 #include "sysc/kernel/sc_wait_cthread.h"
+#include "sysc/communication/sc_host_mutex.h"
 
 namespace sc_core {
 
@@ -307,6 +308,7 @@ private:
     std::vector<sc_prim_channel*> m_prim_channel_vec;    // existing channels.
     sc_simcontext*                m_simc;                // simulator context.
     sc_prim_channel*              m_update_list_p;       // internal updates.
+    sc_host_mutex                 m_update_mutex;        // MT update protection.
 };
 
 
@@ -323,8 +325,10 @@ inline
 void
 sc_prim_channel_registry::request_update( sc_prim_channel& prim_channel_ )
 {
+    m_update_mutex.lock();
     prim_channel_.m_update_next_p = m_update_list_p;
     m_update_list_p = &prim_channel_;
+    m_update_mutex.unlock();
 }
 
 // ----------------------------------------------------------------------------

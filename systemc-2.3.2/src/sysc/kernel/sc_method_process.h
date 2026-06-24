@@ -363,7 +363,11 @@ sc_method_process::trigger_static()
     }
     else
     {
-        simcontext()->push_runnable_method(this);
+        if (m_color >= 0) {
+            simcontext()->push_runnable_method_color(this, m_color);
+        } else {
+            simcontext()->push_runnable_method(this);
+        }
     }
 }
 

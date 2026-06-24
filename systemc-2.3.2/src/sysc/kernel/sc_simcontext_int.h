@@ -222,6 +222,13 @@ sc_simcontext::push_runnable_method( sc_method_handle method_h )
 
 inline
 void
+sc_simcontext::push_runnable_method_color( sc_method_handle method_h, int color )
+{
+    m_runnable->push_back_method_color( method_h, color );
+}
+
+inline
+void
 sc_simcontext::push_runnable_method_front( sc_method_handle method_h )
 {
     m_runnable->push_front_method( method_h );
@@ -290,9 +297,15 @@ sc_simcontext::get_active_invokers()
 }
 
 inline sc_method_handle
-sc_simcontext::pop_runnable_method_color(int /* color */)
+sc_simcontext::pop_runnable_method_color(int color)
 {
-    return 0;
+    sc_method_handle method_h = m_runnable->pop_method_color(color);
+    if( method_h == 0 ) {
+        reset_curr_proc();
+        return 0;
+    }
+    set_curr_proc( (sc_process_b*)method_h );
+    return method_h;
 }
 
 inline bool

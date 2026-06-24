@@ -62,6 +62,8 @@ public:
     // Main thread participates as worker 0 (color -1).
     // Returns when all workers have finished their queues.
     void execute_parallel();
+    void signal_workers();
+    void wait_for_workers();
 
     // Barrier synchronization - called by main thread to wait for all workers
     void barrier_wait();

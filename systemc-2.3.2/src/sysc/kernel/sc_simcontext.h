@@ -36,6 +36,7 @@
 #include "sysc/kernel/sc_time.h"
 #include "sysc/utils/sc_hash.h"
 #include "sysc/utils/sc_pq.h"
+#include "sysc/communication/sc_host_mutex.h"
 
 #if defined(_MSC_VER) && !defined(SC_WIN_DLL_WARN)
 #pragma warning(push)
@@ -327,6 +328,7 @@ private:
 
     void push_runnable_method( sc_method_handle );
     void push_runnable_thread( sc_thread_handle );
+    void push_runnable_method_color( sc_method_handle, int color );
 
     void push_runnable_method_front( sc_method_handle );
     void push_runnable_thread_front( sc_thread_handle );
@@ -409,6 +411,8 @@ private:
 
     static SC_THREAD_LOCAL sc_curr_proc_info m_curr_proc_info;
     static SC_THREAD_LOCAL sc_process_b*     m_current_writer;
+
+    sc_host_mutex                          m_mt_mutex;
 
 private:
 
@@ -607,8 +611,11 @@ inline
 int
 sc_simcontext::add_delta_event( sc_event* e )
 {
+    m_mt_mutex.lock();
     m_delta_events.push_back( e );
-    return static_cast<int>( m_delta_events.size() - 1 );
+    int result = static_cast<int>( m_delta_events.size() - 1 );
+    m_mt_mutex.unlock();
+    return result;
 }
 
 inline

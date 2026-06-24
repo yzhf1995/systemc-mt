@@ -155,8 +155,6 @@ void
 sc_mt_thread_pool::execute_parallel()
 {
     m_error = false;
-
-    // Signal all workers to start
     for (int i = 0; i < m_num_threads; i++)
     {
 #if !defined(WIN32) && !defined(_WIN32)
@@ -165,8 +163,26 @@ sc_mt_thread_pool::execute_parallel()
         ReleaseSemaphore(m_work_sem, 1, 0);
 #endif
     }
+    barrier_wait();
+}
 
-    // Main thread participates in barrier
+void
+sc_mt_thread_pool::signal_workers()
+{
+    m_error = false;
+    for (int i = 0; i < m_num_threads; i++)
+    {
+#if !defined(WIN32) && !defined(_WIN32)
+        sem_post(&m_work_sem);
+#else
+        ReleaseSemaphore(m_work_sem, 1, 0);
+#endif
+    }
+}
+
+void
+sc_mt_thread_pool::wait_for_workers()
+{
     barrier_wait();
 }
 

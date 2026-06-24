@@ -32,6 +32,7 @@
 
 
 #include "sysc/kernel/sc_process.h"
+#include "sysc/kernel/sc_mt_config.h"
 
 namespace sc_core {
 
@@ -69,6 +70,14 @@ class SC_API sc_runnable
     inline sc_method_handle pop_method();
     inline sc_thread_handle pop_thread();
 
+    void init_per_color();
+    inline void push_back_method_color(sc_method_handle, int color);
+    inline sc_method_handle pop_method_color(int color);
+    inline void toggle_methods_color(int color);
+    inline bool has_methods_color(int color) const;
+    inline bool has_any_colored_methods() const;
+    inline bool is_empty_all() const;
+
   public: // diagnostics:
     void dump() const;
 
@@ -79,6 +88,10 @@ class SC_API sc_runnable
     sc_thread_handle m_threads_push_head;
     sc_thread_handle m_threads_push_tail;
     sc_thread_handle m_threads_pop;
+
+    sc_method_handle m_methods_pop_per_color[SC_MT_MAX_THREADS];
+    sc_method_handle m_methods_push_head_per_color[SC_MT_MAX_THREADS];
+    sc_method_handle m_methods_push_tail_per_color[SC_MT_MAX_THREADS];
 
   private:
     // disabled

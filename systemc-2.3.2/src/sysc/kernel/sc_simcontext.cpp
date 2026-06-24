@@ -519,14 +519,31 @@ sc_simcontext::crunch( bool once )
 	    // execute method processes
 
 	    m_runnable->toggle_methods();
+
+	    bool mt_active = false;
+	    if (is_mt_enabled()) {
+	        for (int c = 0; c < m_max_threads; c++)
+	            m_runnable->toggle_methods_color(c);
+	        mt_active = m_runnable->has_any_colored_methods();
+	        if (mt_active) {
+	            m_thread_pool->signal_workers();
+	        }
+	    }
+
 	    sc_method_handle method_h = pop_runnable_method();
 	    while( method_h != 0 ) {
 		empty_eval_phase = false;
 		if ( !method_h->run_process() )
 		{
+		    if (mt_active) m_thread_pool->wait_for_workers();
 		    goto out;
 		}
 		method_h = pop_runnable_method();
+	    }
+
+	    if (mt_active) {
+	        m_thread_pool->wait_for_workers();
+	        if (m_thread_pool->has_error()) goto out;
 	    }
 
 	    // execute (c)thread processes
@@ -553,7 +570,7 @@ sc_simcontext::crunch( bool once )
 
 	    // no more runnable processes
 
-	    if( m_runnable->is_empty() ) {
+	    if( m_runnable->is_empty_all() ) {
 		break;
 	    }
 	}
@@ -626,7 +643,7 @@ sc_simcontext::crunch( bool once )
 	if ( !empty_eval_phase )
 		m_delta_count ++;
 
-	if( m_runnable->is_empty() ) {
+	if( m_runnable->is_empty_all() ) {
 	    // no more runnable processes
 	    break;
 	}
@@ -759,6 +776,11 @@ sc_simcontext::prepare_to_simulate()
     m_simulation_status = SC_RUNNING;
     m_ready_to_simulate = true;
     m_runnable->init();
+    m_runnable->init_per_color();
+
+    if (m_max_threads > 0) {
+        m_thread_pool = new sc_mt_thread_pool(m_max_threads, this);
+    }
 
     // update phase
 
@@ -837,7 +859,7 @@ sc_simcontext::prepare_to_simulate()
 void
 sc_simcontext::initial_crunch( bool no_crunch )
 {
-    if( no_crunch || m_runnable->is_empty() ) {
+    if( no_crunch || m_runnable->is_empty_all() ) {
         return;
     }
 
@@ -969,7 +991,7 @@ sc_simcontext::simulate( const sc_time& duration )
 	    } while( m_timed_events->size() &&
 		     m_timed_events->top()->notify_time() == t );
 
-	} while( m_runnable->is_empty() );
+	} while( m_runnable->is_empty_all() );
     } while ( t < until_t ); // hold off on the delta for the until_t time.
 
 exit_time:  // final simulation time update, if needed
@@ -1656,7 +1678,7 @@ bool
 sc_simcontext::pending_activity_at_current_time() const
 {
     return ( m_delta_events.size() != 0) ||
-           ( m_runnable->is_initialized() && !m_runnable->is_empty() ) ||
+           ( m_runnable->is_initialized() && !m_runnable->is_empty_all() ) ||
            m_prim_channel_registry->pending_updates();
 }
 
