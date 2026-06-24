@@ -300,6 +300,12 @@ sc_module::set_parallel_color(int color)
         return;
     }
     m_parallel_color = color;
+    propagate_color_to_children(color);
+}
+
+void
+sc_module::propagate_color_to_children(int color)
+{
     const std::vector<sc_object*>& children = get_child_objects();
     for (size_t i = 0; i < children.size(); i++)
     {
@@ -307,6 +313,15 @@ sc_module::set_parallel_color(int color)
         if (proc)
         {
             proc->set_color(color);
+            continue;
+        }
+        sc_module* child_mod = dynamic_cast<sc_module*>(children[i]);
+        if (child_mod)
+        {
+            if (child_mod->m_parallel_color != SC_MT_DEFAULT_COLOR)
+                continue;
+            child_mod->m_parallel_color = color;
+            child_mod->propagate_color_to_children(color);
         }
     }
 }

@@ -137,6 +137,9 @@ public:
     void set_parallel_color(int color);
     int  get_parallel_color() const;
 
+private:
+    void propagate_color_to_children(int color);
+
     // positional binding methods
 
     sc_module& operator << ( sc_interface& );

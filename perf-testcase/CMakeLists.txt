@@ -20,3 +20,9 @@ target_link_libraries(multi_chain_perf SystemC::systemc)
 
 add_executable(parallel_perf parallel_main.cpp)
 target_link_libraries(parallel_perf SystemC::systemc)
+
+add_executable(nested_perf nested_main.cpp)
+target_link_libraries(nested_perf SystemC::systemc)
+
+add_executable(heavy_parallel_perf heavy_parallel_main.cpp)
+target_link_libraries(heavy_parallel_perf SystemC::systemc)
