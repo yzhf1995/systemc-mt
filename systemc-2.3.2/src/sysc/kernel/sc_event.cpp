@@ -35,6 +35,7 @@
 #include "sysc/kernel/sc_process.h"
 #include "sysc/kernel/sc_process_handle.h"
 #include "sysc/kernel/sc_mt_config.h"
+#include "sysc/communication/sc_host_mutex.h"
 #include "sysc/kernel/sc_simcontext_int.h"
 #include "sysc/kernel/sc_object_manager.h"
 #include "sysc/utils/sc_utils_ids.h"
@@ -105,7 +106,7 @@ sc_event::notify()
         for (size_t i = 0; i < m_methods_static.size(); i++)
         {
             int target_color = m_methods_static[i]->get_color();
-            if (target_color >= 0 && target_color != curr_color)
+            if (target_color != curr_color)
             {
                 SC_REPORT_ERROR(
                     "sc_event::notify(): cross-color immediate notification detected - not supported in MT mode", 0);
@@ -552,11 +553,14 @@ union sc_event_timed_u
 static
 sc_event_timed_u* free_list = 0;
 
+static sc_host_mutex sc_event_timed_alloc_mutex;
+
 void*
 sc_event_timed::allocate()
 {
     const int ALLOC_SIZE = 64;
 
+    sc_event_timed_alloc_mutex.lock();
     if( free_list == 0 ) {
         free_list = (sc_event_timed_u*) malloc( ALLOC_SIZE *
                                                 sizeof( sc_event_timed_u ) );
@@ -569,6 +573,7 @@ sc_event_timed::allocate()
 
     sc_event_timed_u* q = free_list;
     free_list = free_list->next;
+    sc_event_timed_alloc_mutex.unlock();
     return q;
 }
 
@@ -577,8 +582,10 @@ sc_event_timed::deallocate( void* p )
 {
     if( p != 0 ) {
         sc_event_timed_u* q = reinterpret_cast<sc_event_timed_u*>( p );
+        sc_event_timed_alloc_mutex.lock();
         q->next = free_list;
         free_list = q;
+        sc_event_timed_alloc_mutex.unlock();
     }
 }
 

@@ -291,13 +291,12 @@ sc_module::get_child_objects() const
 void
 sc_module::set_parallel_color(int color)
 {
-    sc_simcontext* simc = simcontext();
-    if (simc->is_mt_enabled() && color >= simc->get_max_thread()) {
-        SC_REPORT_ERROR("set_parallel_color: color exceeds max_thread", 0);
-        return;
-    }
     if (color < -1) {
         SC_REPORT_ERROR("set_parallel_color: invalid color (must be >= -1)", 0);
+        return;
+    }
+    if (color >= SC_MT_MAX_THREADS) {
+        SC_REPORT_ERROR("set_parallel_color: color exceeds SC_MT_MAX_THREADS", 0);
         return;
     }
     m_parallel_color = color;

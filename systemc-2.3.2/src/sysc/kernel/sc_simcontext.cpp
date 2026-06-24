@@ -441,6 +441,15 @@ sc_simcontext::set_max_thread(int max_threads)
         SC_REPORT_ERROR("set_max_thread() invalid thread count", 0);
         return;
     }
+    if (max_threads > 0) {
+        sc_method_handle method_p = m_process_table->method_q_head();
+        for (; method_p; method_p = method_p->next_exist()) {
+            if (method_p->get_color() >= max_threads) {
+                SC_REPORT_ERROR("set_max_thread: a process has color >= max_threads", 0);
+                return;
+            }
+        }
+    }
     m_max_threads = max_threads;
 }
 
@@ -1442,6 +1451,7 @@ sc_simcontext::next_time( sc_time& result ) const
 void
 sc_simcontext::remove_delta_event( sc_event* e )
 {
+    m_mt_mutex.lock();
     int i = e->m_delta_event_index;
     int j = m_delta_events.size() - 1;
     sc_assert( i >= 0 && i <= j );
@@ -1452,6 +1462,7 @@ sc_simcontext::remove_delta_event( sc_event* e )
     }
     m_delta_events.pop_back();
     e->m_delta_event_index = -1;
+    m_mt_mutex.unlock();
 }
 
 // +----------------------------------------------------------------------------
