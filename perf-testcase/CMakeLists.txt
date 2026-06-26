@@ -26,3 +26,6 @@ target_link_libraries(nested_perf SystemC::systemc)
 
 add_executable(heavy_parallel_perf heavy_parallel_main.cpp)
 target_link_libraries(heavy_parallel_perf SystemC::systemc)
+
+add_executable(verify_mt verify_main.cpp)
+target_link_libraries(verify_mt SystemC::systemc)

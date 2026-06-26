@@ -3,6 +3,7 @@
 
 #include <systemc>
 #include "heavy_work.hpp"
+#include "module_logger.hpp"
 
 using namespace sc_core;
 
@@ -36,6 +37,7 @@ SC_MODULE(LeafWorker)
     void process() {
         if (m_has_pending) {
             if (out.nb_write(m_pending_data)) {
+                MT_LOG("WRITE", m_pending_data, m_processed);
                 m_has_pending = false;
                 m_processed++;
             }
@@ -43,8 +45,10 @@ SC_MODULE(LeafWorker)
         }
         uint32_t data;
         if (!in.nb_read(data)) return;
+        MT_LOG("READ", data, m_processed);
         heavy_work(m_work_iters);
         if (out.nb_write(data)) {
+            MT_LOG("WRITE", data, m_processed);
             m_processed++;
         } else {
             m_pending_data = data;
@@ -121,6 +125,7 @@ SC_MODULE(NestedProducer)
         if (m_counter >= m_tokens) return;
         heavy_work(m_work_iters);
         if (out.nb_write(m_counter)) {
+            MT_LOG("PRODUCE", m_counter, m_counter);
             m_counter++;
         }
     }
@@ -157,6 +162,7 @@ SC_MODULE(NestedConsumer)
     void process() {
         uint32_t data;
         if (!in.nb_read(data)) return;
+        MT_LOG("CONSUME", data, m_received);
         heavy_work(m_work_iters);
         m_received++;
         if (m_expected > 0 && m_received >= m_expected) {
